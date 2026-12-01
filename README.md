@@ -410,6 +410,18 @@ image and smoke-tests it (`scripts/docker-smoke-test.sh`). A third job publishes
 `ghcr.io` (see [Published image](#published-image)) after both have passed, only for pushes to
 `master` and for version tags, never for a pull request.
 
+## Limitations
+
+The linters are exact; the AI reviewer is a second opinion. The main limits:
+
+- **Linters only know their rules.** ESLint, Ruff and PMD report what their rules cover, reliably, and nothing else. The secret scan can flag an example string that looks like a real key.
+- **The AI reviewer is a small model.** `qwen2.5-coder:7b` finds part of the logic bugs, and occasionally reports a problem that isn't there or puts it on a nearby line. It rates most of what it finds "high". Its findings carry `source: "llm"`, so callers can mark them as needing a check.
+- **One file at a time.** A review sees only the submitted file: not its imports, the rest of the project or how it runs.
+- **Languages:** Java needs PMD (and Java). C, C++ and C# are not reviewed.
+- **Speed:** Ollama serves one request at a time. A review with the AI reviewer takes roughly 10 to 40 seconds, longer right after the model loads.
+
+Measured details and smaller gaps are in [roadmap.md](roadmap.md) under "Known gaps".
+
 ## Status
 
 ESLint, Ruff, PMD, the secret scan and the optional LLM analyzer are working, with a test suite and CI.
