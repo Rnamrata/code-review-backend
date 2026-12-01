@@ -507,6 +507,15 @@ describe('finding the right line', () => {
     expect(await lineOf({ line: 3, snippet: '   ' })).toBe(3);
   });
 
+  it('places a quote of a statement written over several lines on its first line', async () => {
+    const spread = 'x = 1\nconn.execute(\n    "UPDATE t SET a = ? WHERE id = ?", (a, i)\n)\n';
+    fetchMock.mockImplementation(async () =>
+      answer([item({ line: 9, category: 'bug', message: 'Statement on several lines', snippet: "conn.execute('UPDATE t SET a = ? WHERE id = ?', (a, i))" })])
+    );
+
+    expect((await llmAdapter.analyze(request({ code: spread })))[0].line).toBe(2);
+  });
+
   it('does not match a very short fragment against a longer line', async () => {
     // "os" is part of lines 1 and 2, which says nothing about where the problem is.
     expect(await lineOf({ line: 4, snippet: 'os' })).toBe(4);
@@ -713,4 +722,68 @@ describe('when the review cannot be done', () => {
       await expect(llmAdapter.analyze(request())).rejects.toThrow('no findings list');
     }
   );
+});
+
+describe('claims the code contradicts', () => {
+  // The inventory_service.py case: the model reported its SQL-injection finding for line 20 a second
+  // time, on an UPDATE whose values all go through ? placeholders (lines 25 to 27).
+  const code = [
+    'def find_product(self, name):',
+    '    cursor.execute(f"SELECT id FROM products WHERE name = \'{name}\'")',
+    '',
+    'def add_stock(self, product_id, quantity):',
+    '    self.conn.execute(',
+    '        "UPDATE products SET stock = stock + ? WHERE id = ?", (quantity, product_id)',
+    '    )',
+    ''
+  ].join('\n');
+  const sql = (overrides: Record<string, unknown>) =>
+    item({ category: 'security', message: 'SQL injection vulnerability due to string formatting. Use parameterized queries instead.', ...overrides });
+
+  const linesFound = async (items: unknown[], source = code) => {
+    fetchMock.mockImplementation(async () => answer(items));
+    return (await llmAdapter.analyze(request({ code: source }))).map((f) => f.line);
+  };
+
+  it('drops an SQL injection claim on a statement that only uses placeholders', async () => {
+    const lines = await linesFound([
+      sql({ line: 3, snippet: "SELECT id FROM products WHERE name = '{name}'" }),
+      sql({ line: 7, snippet: "self.conn.execute('UPDATE products SET stock = stock + ? WHERE id = ?', (quantity, product_id))" })
+    ]);
+
+    expect(lines).toEqual([2]);
+  });
+
+  it('drops it on a one-line query with %s or :name placeholders too', async () => {
+    const percent = 'cur.execute("SELECT * FROM t WHERE id = %s", (i,))\ncur.execute("SELECT * FROM t WHERE id = :id", {"id": i})\n';
+
+    expect(await linesFound([sql({ line: 1, snippet: 'cur.execute("SELECT * FROM t WHERE id = %s", (i,))' }),
+      sql({ line: 2, snippet: 'cur.execute("SELECT * FROM t WHERE id = :id", {"id": i})' })], percent)).toEqual([]);
+  });
+
+  it('keeps it when the statement also builds a string', async () => {
+    const built = [
+      'cur.execute("SELECT * FROM t WHERE a = ? AND b = " + b, (a,))',
+      'cur.execute(f"SELECT * FROM {table} WHERE id = ?", (i,))',
+      'cur.execute("SELECT * FROM t WHERE a = ? ORDER BY %s" % col, (a,))',
+      'cur.execute("SELECT * FROM t WHERE a = ? ORDER BY {}".format(col), (a,))',
+      'db.query(`SELECT * FROM t WHERE a = ? AND b = ${b}`, [a])'
+    ];
+
+    expect(await linesFound(built.map((line, i) => sql({ line: i + 1, snippet: line })), built.join('\n') + '\n')).toEqual([1, 2, 3, 4, 5]);
+  });
+
+  it('keeps it on a line that runs a query built elsewhere', async () => {
+    const elsewhere = 'query = "SELECT * FROM t WHERE name = \'" + name + "\'"\ncur.execute(query)\n';
+
+    expect(await linesFound([sql({ line: 2, snippet: 'cur.execute(query)' })], elsewhere)).toEqual([2]);
+  });
+
+  it('leaves findings on other topics alone, placeholders or not', async () => {
+    const lines = await linesFound([
+      item({ line: 7, category: 'bug', message: 'The connection is never closed', snippet: "self.conn.execute('UPDATE products SET stock = stock + ? WHERE id = ?', (quantity, product_id))" })
+    ]);
+
+    expect(lines).toEqual([5]);
+  });
 });

@@ -106,7 +106,18 @@ const nearest = (candidates: number[], target: number): number =>
 
 // Models often miscount a line by one but copy the text correctly, so the quoted text
 // is the better guide to where the problem is. When nothing matches, the number stands.
-function locateLine(lines: string[], claimed: unknown, snippet: unknown): number | undefined {
+// A statement written over several lines is often quoted joined into one: then the quote
+// is matched against 2 to MAX_SPAN consecutive lines, and the finding goes on the first.
+const MAX_SPAN = 4;
+
+interface Place {
+    line: number;
+    /** The lines the quote covers (just `line` when it matched one line, or nothing). */
+    from: number;
+    to: number;
+}
+
+function locateLine(lines: string[], claimed: unknown, snippet: unknown): Place | undefined {
     const claimedLine = typeof claimed === 'number' && Number.isInteger(claimed) ? claimed : undefined;
     const quoted = typeof snippet === 'string' ? squash(snippet) : '';
 
@@ -115,9 +126,37 @@ function locateLine(lines: string[], claimed: unknown, snippet: unknown): number
         const whole = numbers.filter((n) => squash(lines[n - 1]) === quoted);
         const part = quoted.length >= MIN_FRAGMENT_CHARS ? numbers.filter((n) => squash(lines[n - 1]).includes(quoted)) : [];
         const hits = whole.length > 0 ? whole : part;
-        if (hits.length > 0) return nearest(hits, claimedLine ?? hits[0]);
+        if (hits.length > 0) {
+            const line = nearest(hits, claimedLine ?? hits[0]);
+            return { line, from: line, to: line };
+        }
+        if (quoted.length >= MIN_FRAGMENT_CHARS) {
+            for (let span = 2; span <= MAX_SPAN; span++) {
+                const starts = numbers.filter((n) => n + span - 1 <= lines.length && squash(lines.slice(n - 1, n - 1 + span).join('')) === quoted);
+                if (starts.length > 0) {
+                    const line = nearest(starts, claimedLine ?? starts[0]);
+                    return { line, from: line, to: line + span - 1 };
+                }
+            }
+        }
     }
-    return claimedLine;
+    return claimedLine === undefined ? undefined : { line: claimedLine, from: claimedLine, to: claimedLine };
+}
+
+// A small model sometimes repeats a finding on code that plainly doesn't have the problem. One
+// such claim is checked against the code: SQL injection on a statement that passes every value
+// through placeholders (?, %s, :name, $1) and builds no string (no f-string, +, %, .format, ${…}
+// or || outside the SQL text) can't be injected, so the finding is dropped.
+const SQL_INJECTION = /\bsql\b[^.]*\binject|\binject[^.]*\bsql\b/i;
+const PLACEHOLDER = /\?|%s\b|%\(\w+\)s|(?<![\w:]):[A-Za-z_]\w*|\$\d+/;
+const STRING_LITERAL = /"(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*'/g;
+const BUILDS_A_STRING = /\+|%|\.format\(|\|\|/;
+
+function contradictedByCode(message: string, statement: string): boolean {
+    if (!SQL_INJECTION.test(message) || !statement.trim()) return false;
+    if (/\bf["']|\$\{/.test(statement)) return false; // an f-string or a template literal builds the text
+    if (!PLACEHOLDER.test(statement)) return false; // runs a query built elsewhere, or no query here
+    return !BUILDS_A_STRING.test(statement.replace(STRING_LITERAL, '""'));
 }
 
 const asText = (value: unknown, maxChars: number): string | undefined => {
@@ -131,11 +170,13 @@ function toFinding(item: unknown, lines: string[], request: ReviewRequest): Find
     if (typeof item !== 'object' || item === null) return undefined;
     const raw = item as Record<string, unknown>;
 
-    const line = locateLine(lines, raw.line, raw.snippet);
-    if (line === undefined || line < 1 || line > lines.length) return undefined;
+    const place = locateLine(lines, raw.line, raw.snippet);
+    if (place === undefined || place.line < 1 || place.line > lines.length) return undefined;
+    const { line } = place;
     if (!isSeverity(raw.severity)) return undefined;
     const message = asText(raw.message, MAX_MESSAGE_CHARS);
     if (!message) return undefined;
+    if (contradictedByCode(message, lines.slice(place.from - 1, place.to).join('\n'))) return undefined;
 
     const severity = raw.severity === 'critical' ? MAX_SEVERITY : raw.severity;
     const category = typeof raw.category === 'string' && CATEGORIES.includes(raw.category) ? raw.category : undefined;
