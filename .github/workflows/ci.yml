@@ -160,7 +160,9 @@ jobs:
             org.opencontainers.image.title=code-review-backend
             org.opencontainers.image.description=Stateless code-review service: ESLint, Ruff, PMD and an optional local LLM behind one POST /review endpoint
 
-      # amd64 comes from the cache of the tested build; arm64 (Apple Silicon, ARM servers) is built here.
+      # amd64 comes from the cache of the tested build. arm64 (Apple Silicon, ARM servers) is built
+      # here under emulation, which is slow, so this job keeps its own cache (scope "publish") and
+      # later publishes only rebuild the layers that changed.
       - name: Build and push the image
         id: push
         uses: docker/build-push-action@v7
@@ -170,7 +172,10 @@ jobs:
           push: true
           tags: ${{ steps.meta.outputs.tags }}
           labels: ${{ steps.meta.outputs.labels }}
-          cache-from: type=gha
+          cache-from: |
+            type=gha
+            type=gha,scope=publish
+          cache-to: type=gha,mode=max,scope=publish
 
       # Pulls what was really published (by its digest) and runs the same smoke test on it.
       - name: Smoke test the published image
