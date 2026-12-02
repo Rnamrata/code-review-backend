@@ -235,6 +235,10 @@ shows `healthy` once `GET /ready` passes: Ruff and PMD run and, when the LLM is 
   serves `GET /metrics`.
 - To check an image: `bash scripts/docker-smoke-test.sh code-review-backend`
 
+### With llm-chatbot and Lens
+
+To run all three projects in containers (with [Kiri](https://github.com/libracoder/kiri) or Docker Desktop), use the compose file in Lens instead of this one: it starts this service, llm-chatbot and Lens together, opened at http://localhost:4200. See "In containers" in the [Lens README](https://github.com/Rnamrata/chatbot-frontend#in-containers-kiri-or-docker).
+
 ### Published image
 
 Every push to `master` and every release publishes the image, for `linux/amd64` and `linux/arm64`
