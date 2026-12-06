@@ -429,18 +429,24 @@ sets:
 `npm run eval` sends the files to a running service and prints the scores. How to run it, and how
 the scoring works, is in [eval/README.md](eval/README.md).
 
-No results yet. See [eval/README.md](eval/README.md) to run it.
+Results so far: the fast run (linters and the secret scan, no AI) on 2026-12-06, commit `77b75c6`,
+with 0 failed files. The AI run is still to come.
 
 | Set A | Found (real problems found) | Right (findings that were real) | Wrong on clean files |
 |---|---|---|---|
-| Linters only | - | - | - |
+| Linters only | 9 of 23 (39%) | 9 of 9 (100%) | 0 |
 | With the AI reviewer | - | - | - |
 
 | OWASP Benchmark | Found (TPR) | False alarms (FPR) | Score (TPR - FPR) |
 |---|---|---|---|
-| Linters only, same 200-file sample | - | - | - |
+| Linters only, same 200-file sample | 0% | 0% | 0% |
 | With the AI reviewer, 200-file sample | - | - | - |
-| Linters only, all 2,740 files (for context) | - | - | - |
+| Linters only, all 2,740 files (for context) | 0% | 0% | 0% |
+
+Without the AI, no OWASP file got a security finding. PMD's 2,272 warnings there were all about
+unclosed resources or unused variables. That makes 0% the baseline on any sample, and the AI run
+is measured against it. By language, the linters found 5 of 7 planted Python problems, 3 of 8 Java
+and 1 of 8 TypeScript.
 
 ## Limitations
 

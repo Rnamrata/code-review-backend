@@ -26,7 +26,9 @@ Start the service yourself; the script doesn't start it. Raise the rate limit, w
 reviews in 15 minutes by default.
 
 **Fast run** (the linters and the secret scan, without the AI). It reviews Set A and all 2,740
-OWASP files in a few minutes. Start the service, then run the evaluation from a second terminal:
+OWASP files in about 35 minutes. PMD starts Java afresh for each file, so it does about 80 files a
+minute. Run only one evaluation at a time: two runs share the service and write the same results
+file. Start the service, then run the evaluation from a second terminal:
 
 ```bash
 LLM_ENABLED=false RATE_LIMIT_MAX_REQUESTS=100000 npm run dev
