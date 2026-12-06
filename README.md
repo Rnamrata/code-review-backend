@@ -429,24 +429,38 @@ sets:
 `npm run eval` sends the files to a running service and prints the scores. How to run it, and how
 the scoring works, is in [eval/README.md](eval/README.md).
 
-Results so far: the fast run (linters and the secret scan, no AI) on 2026-12-06, commit `77b75c6`,
-with 0 failed files. The AI run is still to come.
+Results from 2026-12-06:
+- **Fast run** (linters and the secret scan, no AI): commit `77b75c6`, 0 failed files.
+- **AI run** (`qwen2.5-coder:7b`): commit `1ff9384`, 0 of 15 Set A files and 2 of 200 OWASP files
+  failed (the AI timed out at 90 seconds), well under the 5% limit.
 
 | Set A | Found (real problems found) | Right (findings that were real) | Wrong on clean files |
 |---|---|---|---|
 | Linters only | 9 of 23 (39%) | 9 of 9 (100%) | 0 |
-| With the AI reviewer | - | - | - |
+| With the AI reviewer | 15 of 23 (65%) | 15 of 23 (65%) | 0 |
 
 | OWASP Benchmark | Found (TPR) | False alarms (FPR) | Score (TPR - FPR) |
 |---|---|---|---|
 | Linters only, same 200-file sample | 0% | 0% | 0% |
-| With the AI reviewer, 200-file sample | - | - | - |
+| With the AI reviewer, 200-file sample | 56% | 35% | 20% |
 | Linters only, all 2,740 files (for context) | 0% | 0% | 0% |
 
 Without the AI, no OWASP file got a security finding. PMD's 2,272 warnings there were all about
 unclosed resources or unused variables. That makes 0% the baseline on any sample, and the AI run
 is measured against it. By language, the linters found 5 of 7 planted Python problems, 3 of 8 Java
 and 1 of 8 TypeScript.
+
+With the AI reviewer:
+- **Set A:** it found 6 problems the linters missed, and nothing on the clean files. With it, 6 of
+  7 Python problems were found, 6 of 8 Java and 3 of 8 TypeScript. It missed all three bugs in
+  `shiftPlanner.ts` and the weak token and `localStorage` token in `sessionStore.ts`.
+- **Strict scoring:** the numbers follow the rules fixed before the run, where a finding must
+  match the problem's kind. Three real problems were found but labelled with another kind: the
+  `splice` bug as "reliability", and two null problems in `ShippingQuote.java` as "security". Each
+  counts as a miss and as a wrong finding. Counting them would give about 18 of 23 found.
+- **OWASP:** it did best on weak crypto and weak hashing (67% each) and LDAP injection (39%). It
+  flagged every SQL and command injection file, real or safe, so those score 0%. It never flagged
+  weak randomness or XPath injection.
 
 ## Limitations
 
