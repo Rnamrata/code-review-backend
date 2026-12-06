@@ -51,10 +51,12 @@ describe('recordMetrics', () => {
   });
 
   it('leaves the query string out of the route', async () => {
-    await request(makeApp()).get('/health?secret=abc&token=xyz');
+    await request(makeApp()).get('/health?apikey=q7w8e9&token=z1x2c3');
 
     expect(await sample('http_requests_total', { route: '/health' })).toBe(1);
-    expect(await metrics.render()).not.toContain('secret');
+    // Checked by the query's own names and values: "secret" alone is also in source="secrets"
+    const text = await metrics.render();
+    for (const part of ['apikey', 'q7w8e9', 'token=', 'z1x2c3', '?']) expect(text).not.toContain(part);
   });
 
   it('keeps the time the answer took', async () => {

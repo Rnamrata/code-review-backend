@@ -127,6 +127,40 @@ describe('recording', () => {
   });
 });
 
+describe('series that exist from the start', () => {
+  // Prometheus works out "how much in the last hour" from the change between samples. A series that
+  // first appears already at 8 never shows a change, so the first findings, reviews or failures of a
+  // kind were missing from the dashboard. Every series with a known set of labels starts at 0 instead.
+  it('has a zero for every source and severity of finding before any review', async () => {
+    const text = await metrics.render();
+
+    expect(text).toContain('findings_total{source="pmd",severity="medium"} 0');
+    expect(text).toContain('findings_total{source="llm",severity="critical"} 0');
+    expect(text).toContain('findings_total{source="secrets",severity="info"} 0');
+  });
+
+  it('has a zero for every review outcome and every analyzer failure', async () => {
+    const text = await metrics.render();
+
+    expect(text).toContain('reviews_total{outcome="unsupported_language"} 0');
+    expect(text).toContain('analyzer_failures_total{analyzer="llm",reason="timeout"} 0');
+    expect(text).toContain('analyzer_failures_total{analyzer="ruff",reason="error"} 0');
+  });
+
+  it('keeps those zeros after a reset, and counts on from them', async () => {
+    metrics.recordReview('completed', 1, [{ file: 'a', line: 1, message: 'm', severity: 'medium', source: 'pmd' }]);
+    metrics.reset();
+
+    expect(await metrics.render()).toContain('findings_total{source="pmd",severity="medium"} 0');
+    metrics.recordReview('completed', 1, [{ file: 'a', line: 1, message: 'm', severity: 'medium', source: 'pmd' }]);
+    expect(await sample('findings_total', { source: 'pmd', severity: 'medium' })).toBe(1);
+  });
+
+  it('starts no zeros for http requests, whose statuses are not a fixed list', async () => {
+    expect(await metrics.render()).not.toMatch(/^http_requests_total\{/m);
+  });
+});
+
 describe('render', () => {
   it('prints the Prometheus text format, with a help line and a type for each metric', async () => {
     metrics.recordRateLimited();

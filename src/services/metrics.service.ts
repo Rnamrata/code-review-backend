@@ -1,5 +1,5 @@
 import { Counter, Histogram, Registry, collectDefaultMetrics } from 'prom-client';
-import { Finding } from '../models/finding';
+import { Finding, FindingSource, SEVERITY_ORDER, Severity } from '../models/finding';
 
 // The numbers behind GET /metrics, in the Prometheus text format.
 //
@@ -87,6 +87,29 @@ export const failureReason = (error: unknown): 'timeout' | 'error' => {
   return /timed out|timeout/i.test(message) ? 'timeout' : 'error';
 };
 
+// Every series whose labels come from a fixed list is created at 0 when the service starts (and
+// after a reset). Prometheus works out "how much in the last hour" from the change between samples, so
+// a series that first appeared already at 8 (say the first 8 medium PMD findings) showed no change, and
+// the first findings, reviews or failures of a kind were missing from the dashboard. HTTP requests are
+// left out: their statuses are not a fixed list.
+// Written as an object so TypeScript refuses to compile when a source is added to FindingSource but not here
+const SOURCES = Object.keys({
+  eslint: true, ruff: true, pmd: true, llm: true, secrets: true
+} satisfies Record<FindingSource, true>) as FindingSource[];
+const SEVERITIES = Object.keys(SEVERITY_ORDER) as Severity[];
+const OUTCOMES = ['completed', 'partial', 'unsupported_language'] as const;
+const FAILURE_REASONS = ['timeout', 'error'] as const;
+
+const startAtZero = (): void => {
+  for (const outcome of OUTCOMES) reviews.inc({ outcome }, 0);
+  for (const source of SOURCES) {
+    for (const severity of SEVERITIES) findingsTotal.inc({ source, severity }, 0);
+    // The analyzers are named after the source of their findings
+    for (const reason of FAILURE_REASONS) analyzerFailures.inc({ analyzer: source, reason }, 0);
+  }
+};
+startAtZero();
+
 export const metrics = {
   recordHttp(method: string, path: string, status: number, seconds: number): void {
     const route = routeLabel(path);
@@ -99,7 +122,7 @@ export const metrics = {
     if (error !== undefined) analyzerFailures.inc({ analyzer, reason: failureReason(error) });
   },
 
-  recordReview(outcome: 'completed' | 'partial' | 'unsupported_language', seconds: number, findings: Finding[] = []): void {
+  recordReview(outcome: (typeof OUTCOMES)[number], seconds: number, findings: Finding[] = []): void {
     reviews.inc({ outcome });
     reviewDuration.observe(seconds);
     for (const finding of findings) {
@@ -120,5 +143,6 @@ export const metrics = {
   // For tests: start every counter and histogram from zero.
   reset(): void {
     registry.resetMetrics();
+    startAtZero();
   }
 };

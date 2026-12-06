@@ -163,7 +163,9 @@ Counters and timings in the Prometheus text format: answers by route and status,
 analyzer durations, analyzer failures (split into `timeout` and `error`), findings by source and
 severity, and refused requests, plus Node's own numbers. Labels never hold a filename, a request id
 or any of the submitted code. The counters live in memory and start again from zero when the service
-restarts. There is no key, like `/health`, so keep the service on an internal network.
+restarts. Findings, review outcomes and analyzer failures are listed at 0 from the start, for every
+source, severity, outcome and analyzer, so `rate()` and `increase()` also count the first ones of a
+kind. There is no key, like `/health`, so keep the service on an internal network.
 `METRICS_ENABLED=false` removes the route. The full list is in [`openapi.yaml`](openapi.yaml).
 
 ## Logs and metrics
