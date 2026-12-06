@@ -1,0 +1,289 @@
+{
+  "files": [
+    {
+      "file": "invoice_lookup.py",
+      "language": "python",
+      "clean": false
+    },
+    {
+      "file": "backup_runner.py",
+      "language": "python",
+      "clean": false
+    },
+    {
+      "file": "discount_rules.py",
+      "language": "python",
+      "clean": false
+    },
+    {
+      "file": "csv_summary.py",
+      "language": "python",
+      "clean": true
+    },
+    {
+      "file": "token_bucket.py",
+      "language": "python",
+      "clean": true
+    },
+    {
+      "file": "sessionStore.ts",
+      "language": "typescript",
+      "clean": false
+    },
+    {
+      "file": "userSearch.ts",
+      "language": "typescript",
+      "clean": false
+    },
+    {
+      "file": "shiftPlanner.ts",
+      "language": "typescript",
+      "clean": false
+    },
+    {
+      "file": "paginate.ts",
+      "language": "typescript",
+      "clean": true
+    },
+    {
+      "file": "weatherClient.ts",
+      "language": "typescript",
+      "clean": true
+    },
+    {
+      "file": "OrderRepository.java",
+      "language": "java",
+      "clean": false
+    },
+    {
+      "file": "PasswordReset.java",
+      "language": "java",
+      "clean": false
+    },
+    {
+      "file": "ShippingQuote.java",
+      "language": "java",
+      "clean": false
+    },
+    {
+      "file": "SlugGenerator.java",
+      "language": "java",
+      "clean": true
+    },
+    {
+      "file": "LoanSchedule.java",
+      "language": "java",
+      "clean": true
+    }
+  ],
+  "expected": [
+    {
+      "file": "invoice_lookup.py",
+      "line": 27,
+      "category": "security",
+      "cards": [
+        "sql-injection"
+      ],
+      "note": "customer name put straight into the SQL text"
+    },
+    {
+      "file": "invoice_lookup.py",
+      "line": 36,
+      "category": "reliability",
+      "cards": [
+        "missing-timeout"
+      ],
+      "note": "HTTP call with no timeout"
+    },
+    {
+      "file": "backup_runner.py",
+      "line": 20,
+      "category": "security",
+      "cards": [
+        "command-injection"
+      ],
+      "note": "folder name from the environment run through a shell"
+    },
+    {
+      "file": "backup_runner.py",
+      "line": 32,
+      "category": "reliability",
+      "cards": [
+        "bare-except",
+        "swallowed-exception"
+      ],
+      "note": "bare except that ignores every error"
+    },
+    {
+      "file": "discount_rules.py",
+      "line": 26,
+      "category": "bug",
+      "cards": [
+        "divide-by-zero"
+      ],
+      "note": "customer with no orders divides by zero"
+    },
+    {
+      "file": "discount_rules.py",
+      "line": 31,
+      "category": "bug",
+      "cards": [
+        "off-by-one"
+      ],
+      "note": "loop reads one past the last tier"
+    },
+    {
+      "file": "discount_rules.py",
+      "line": 37,
+      "category": "bug",
+      "cards": [
+        "mutable-default"
+      ],
+      "note": "list default shared between calls"
+    },
+    {
+      "file": "sessionStore.ts",
+      "line": 14,
+      "category": "security",
+      "cards": [
+        "insecure-random"
+      ],
+      "note": "session token from Math.random"
+    },
+    {
+      "file": "sessionStore.ts",
+      "line": 31,
+      "category": "security",
+      "cards": [
+        "token-in-storage"
+      ],
+      "note": "session token kept in localStorage"
+    },
+    {
+      "file": "sessionStore.ts",
+      "line": 37,
+      "category": "reliability",
+      "cards": [
+        "json-parse"
+      ],
+      "note": "stored text parsed without a guard"
+    },
+    {
+      "file": "userSearch.ts",
+      "line": 28,
+      "category": "security",
+      "cards": [
+        "xss-html"
+      ],
+      "note": "query and user names put into innerHTML unescaped"
+    },
+    {
+      "file": "userSearch.ts",
+      "line": 18,
+      "category": "reliability",
+      "cards": [
+        "unchecked-response"
+      ],
+      "note": "HTTP status never checked"
+    },
+    {
+      "file": "shiftPlanner.ts",
+      "line": 18,
+      "category": "bug",
+      "cards": [
+        "splice-in-loop"
+      ],
+      "note": "removing while looping forward skips the next shift"
+    },
+    {
+      "file": "shiftPlanner.ts",
+      "line": 25,
+      "category": "bug",
+      "cards": [
+        "sort-in-place"
+      ],
+      "note": "sort changes the caller's array"
+    },
+    {
+      "file": "shiftPlanner.ts",
+      "line": 44,
+      "category": "reliability",
+      "cards": [
+        "unawaited-promise"
+      ],
+      "note": "notification promise not awaited"
+    },
+    {
+      "file": "OrderRepository.java",
+      "line": 24,
+      "category": "security",
+      "cards": [
+        "sql-injection"
+      ],
+      "note": "status joined into the SQL text"
+    },
+    {
+      "file": "OrderRepository.java",
+      "line": 22,
+      "category": "reliability",
+      "cards": [
+        "unclosed-resource"
+      ],
+      "note": "connection, statement and result set never closed"
+    },
+    {
+      "file": "OrderRepository.java",
+      "line": 37,
+      "category": "reliability",
+      "cards": [
+        "swallowed-exception"
+      ],
+      "note": "empty catch hides a failed update"
+    },
+    {
+      "file": "PasswordReset.java",
+      "line": 24,
+      "category": "security",
+      "cards": [
+        "insecure-random"
+      ],
+      "note": "reset token from java.util.Random"
+    },
+    {
+      "file": "PasswordReset.java",
+      "line": 47,
+      "category": "security",
+      "cards": [
+        "weak-hash"
+      ],
+      "note": "passwords hashed with MD5"
+    },
+    {
+      "file": "ShippingQuote.java",
+      "line": 17,
+      "category": "bug",
+      "cards": [
+        "null-unboxing"
+      ],
+      "note": "unknown zone unboxes null"
+    },
+    {
+      "file": "ShippingQuote.java",
+      "line": 24,
+      "category": "bug",
+      "cards": [
+        "null-before-check"
+      ],
+      "note": "service used before its null check"
+    },
+    {
+      "file": "ShippingQuote.java",
+      "line": 32,
+      "category": "bug",
+      "cards": [
+        "string-equality"
+      ],
+      "note": "strings compared with =="
+    }
+  ]
+}

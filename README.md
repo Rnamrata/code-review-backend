@@ -395,6 +395,7 @@ src/
     reviewSummary.service.ts
     metrics.service.ts   the counters and histograms behind GET /metrics
   utils/         logger, validator, response formatter
+eval/            the evaluation: test sets, scoring and `npm run eval` (see eval/README.md)
 planning-docs/   design notes for the models and dependencies
 scripts/         docker-smoke-test.sh, which checks a built image
 Dockerfile       the image (also docker-compose.yml to run it)
@@ -414,7 +415,38 @@ GitHub Actions runs on pull requests and on `master`: install, typecheck, build
 and test on Node 20 and 22, plus an informational `npm audit`. A second job builds the Docker
 image and smoke-tests it (`scripts/docker-smoke-test.sh`). A third job publishes the image to
 `ghcr.io` (see [Published image](#published-image)) after both have passed, only for pushes to
-`master` and for version tags, never for a pull request.
+`master` and for version tags, never for a pull request. The build job also type-checks `eval/`
+(`npm run typecheck:eval`), and its scoring tests run with the others.
+
+## Evaluation
+
+`eval/` measures how good the findings are on code the service was never tuned on, with two test
+sets:
+- **Set A:** 15 files written for this, with 23 planted problems and 6 clean files.
+- **OWASP Benchmark (Java):** 2,740 servlets, downloaded on demand. Its GPL-2.0 files are never
+  committed.
+
+`npm run eval` sends the files to a running service and prints the scores. How to run it, and how
+the scoring works, is in [eval/README.md](eval/README.md).
+
+Results so far: the fast run (linters and the secret scan, no AI) on 2026-12-06, commit `77b75c6`,
+with 0 failed files. The AI run is still to come.
+
+| Set A | Found (real problems found) | Right (findings that were real) | Wrong on clean files |
+|---|---|---|---|
+| Linters only | 9 of 23 (39%) | 9 of 9 (100%) | 0 |
+| With the AI reviewer | - | - | - |
+
+| OWASP Benchmark | Found (TPR) | False alarms (FPR) | Score (TPR - FPR) |
+|---|---|---|---|
+| Linters only, same 200-file sample | 0% | 0% | 0% |
+| With the AI reviewer, 200-file sample | - | - | - |
+| Linters only, all 2,740 files (for context) | 0% | 0% | 0% |
+
+Without the AI, no OWASP file got a security finding. PMD's 2,272 warnings there were all about
+unclosed resources or unused variables. That makes 0% the baseline on any sample, and the AI run
+is measured against it. By language, the linters found 5 of 7 planted Python problems, 3 of 8 Java
+and 1 of 8 TypeScript.
 
 ## Limitations
 

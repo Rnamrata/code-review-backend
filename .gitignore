@@ -150,3 +150,6 @@ vite.config.ts.timestamp-*
 # Reference PDFs (OWASP cheat sheets, style guides, books) stay on the laptop only:
 # several are copyrighted, and the service never reads them.
 knowledge-base/
+
+# OWASP Benchmark test files (GPL-2.0): downloaded by npm run eval:fetch-owasp, never committed.
+eval/owasp/data/

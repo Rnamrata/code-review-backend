@@ -31,7 +31,10 @@
     "build": "tsc",
     "watch": "tsc --watch",
     "test": "vitest run",
-    "test:watch": "vitest"
+    "test:watch": "vitest",
+    "eval": "ts-node --project tsconfig.eval.json eval/run.ts",
+    "eval:fetch-owasp": "ts-node --project tsconfig.eval.json eval/owasp/fetch.ts",
+    "typecheck:eval": "tsc -p tsconfig.eval.json"
   },
   "engines": {
     "node": ">=20.19",

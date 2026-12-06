@@ -20,3 +20,6 @@ openapi.yaml
 Dockerfile
 docker-compose.yml
 .dockerignore
+# The evaluation (and its downloaded OWASP data) is not part of the service
+eval
+tsconfig.eval.json
