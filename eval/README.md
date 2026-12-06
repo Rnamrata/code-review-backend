@@ -43,7 +43,7 @@ npm run eval -- --set all --owasp-sample all --label fast
 ```
 
 **Full run** (with the AI reviewer). It reviews Set A and an even sample of 200 OWASP files. It
-takes about 3 hours on a laptop, and Ollama is busy for that time.
+took about an hour on a MacBook with `qwen2.5-coder:7b`, and Ollama is busy for that time.
 
 ```bash
 LLM_ENABLED=true RATE_LIMIT_MAX_REQUESTS=100000 npm run dev
