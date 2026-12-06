@@ -153,3 +153,5 @@ knowledge-base/
 
 # OWASP Benchmark test files (GPL-2.0): downloaded by npm run eval:fetch-owasp, never committed.
 eval/owasp/data/
+# Evaluation results stay local (a fast run is about 2 MB); the README records the numbers.
+eval/results/

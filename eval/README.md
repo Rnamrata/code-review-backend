@@ -73,7 +73,8 @@ Then it sends the files one at a time and prints its progress.
 
 At the end it writes `eval/results/<date>-<label>.json`. That file holds every finding, every
 match, the findings that matched nothing, and the scores. It also prints a Markdown summary,
-ready to paste into the main README. Commit the results files you report, and delete the rest.
+ready to paste into the main README. Results files stay on your machine (`eval/results/` is
+git-ignored); the README tables are the record.
 
 ## How it scores
 
