@@ -395,6 +395,7 @@ src/
     reviewSummary.service.ts
     metrics.service.ts   the counters and histograms behind GET /metrics
   utils/         logger, validator, response formatter
+eval/            the evaluation: test sets, scoring and `npm run eval` (see eval/README.md)
 planning-docs/   design notes for the models and dependencies
 scripts/         docker-smoke-test.sh, which checks a built image
 Dockerfile       the image (also docker-compose.yml to run it)
@@ -414,7 +415,32 @@ GitHub Actions runs on pull requests and on `master`: install, typecheck, build
 and test on Node 20 and 22, plus an informational `npm audit`. A second job builds the Docker
 image and smoke-tests it (`scripts/docker-smoke-test.sh`). A third job publishes the image to
 `ghcr.io` (see [Published image](#published-image)) after both have passed, only for pushes to
-`master` and for version tags, never for a pull request.
+`master` and for version tags, never for a pull request. The build job also type-checks `eval/`
+(`npm run typecheck:eval`), and its scoring tests run with the others.
+
+## Evaluation
+
+`eval/` measures how good the findings are on code the service was never tuned on, with two test
+sets:
+- **Set A:** 15 files written for this, with 23 planted problems and 6 clean files.
+- **OWASP Benchmark (Java):** 2,740 servlets, downloaded on demand. Its GPL-2.0 files are never
+  committed.
+
+`npm run eval` sends the files to a running service and prints the scores. How to run it, and how
+the scoring works, is in [eval/README.md](eval/README.md).
+
+No results yet. See [eval/README.md](eval/README.md) to run it.
+
+| Set A | Found (real problems found) | Right (findings that were real) | Wrong on clean files |
+|---|---|---|---|
+| Linters only | - | - | - |
+| With the AI reviewer | - | - | - |
+
+| OWASP Benchmark | Found (TPR) | False alarms (FPR) | Score (TPR - FPR) |
+|---|---|---|---|
+| Linters only, same 200-file sample | - | - | - |
+| With the AI reviewer, 200-file sample | - | - | - |
+| Linters only, all 2,740 files (for context) | - | - | - |
 
 ## Limitations
 

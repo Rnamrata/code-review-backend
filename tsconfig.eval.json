@@ -1,0 +1,11 @@
+{
+  // Type-checks eval/ (and the src types it imports) without touching the main build:
+  // tsconfig.json keeps rootDir ./src, so dist/ stays the same.
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "rootDir": ".",
+    "noEmit": true
+  },
+  "include": ["eval/**/*", "src/**/*"],
+  "exclude": ["node_modules", "dist", "eval/owasp/data", "src/**/*.spec.ts", "eval/setA/files"]
+}
