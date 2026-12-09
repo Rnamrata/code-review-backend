@@ -7,6 +7,24 @@ merged, ranked list of findings.
 It is built to be called by a chatbot, which sends code and reads `findings`.
 The service holds no sessions and stores nothing.
 
+## Table of Contents
+
+- [How it works](#how-it-works)
+- [API](#api)
+- [Supported languages](#supported-languages)
+- [Getting started](#getting-started)
+- [Logs and metrics](#logs-and-metrics)
+- [Docker](#docker)
+- [Optional LLM analyzer](#optional-llm-analyzer)
+- [Why cards](#why-cards)
+- [Configuration](#configuration)
+- [Project layout](#project-layout)
+- [Adding an analyzer](#adding-an-analyzer)
+- [CI](#ci)
+- [Evaluation](#evaluation)
+- [Limitations](#limitations)
+- [Status](#status)
+
 ## How it works
 
 ```
