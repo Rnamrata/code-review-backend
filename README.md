@@ -423,6 +423,7 @@ src/
 eval/            the evaluation: test sets, scoring and `npm run eval` (see eval/README.md)
 planning-docs/   design notes for the models and dependencies
 scripts/         docker-smoke-test.sh, which checks a built image
+.github/workflows/  ci.yml (test, build, publish) and promote.yml (moves `stable` after an approval)
 Dockerfile       the image (also docker-compose.yml to run it)
 openapi.yaml     the API contract (OpenAPI 3.1)
 roadmap.md       phases and current status
@@ -502,4 +503,4 @@ Measured details and smaller gaps are in [roadmap.md](roadmap.md) under "Known g
 ## Status
 
 ESLint, Ruff, PMD, the secret scan and the optional LLM analyzer are working, with a test suite and CI.
-Rate limiting, CORS, graceful shutdown and a readiness check are in place. Logs are JSON lines with a request id, and `GET /metrics` serves Prometheus metrics. The API contract is in [`openapi.yaml`](openapi.yaml). A Docker image and a compose file are included. See [roadmap.md](roadmap.md).
+Rate limiting, CORS, graceful shutdown and a readiness check are in place. Logs are JSON lines with a request id, and `GET /metrics` serves Prometheus metrics. The API contract is in [`openapi.yaml`](openapi.yaml). A Docker image and a compose file are included; CI publishes the image for amd64 and arm64, and an approved promotion moves it to `stable`, which Lens servers follow. Still to do: complexity findings, and a decision on C, C++ and C#. See [roadmap.md](roadmap.md).
