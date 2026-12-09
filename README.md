@@ -256,6 +256,7 @@ docker run --rm -p 4000:4000 --stop-timeout 60 ghcr.io/rnamrata/code-review-back
 | `0.1` | yes | the newest `0.1.x` release |
 | `latest` | yes | the newest release |
 | `edge` | yes | the latest `master`, not a release |
+| `stable` | yes | the `master` image last approved for production (below) |
 | `sha-abc1234` | no | one exact commit |
 
 The image is tested before and after it is published (CI smoke-tests the built image, then pulls
@@ -270,6 +271,12 @@ git tag v0.2.0 && git push origin v0.2.0
 ```
 
 CI refuses a tag that does not match the version in `package.json`.
+
+**Promoting to production.** After each successful CI run on `master`,
+`.github/workflows/promote.yml` waits for approval in the `production` environment, then moves
+`stable` to that commit's tested image (`sha-...`), without building it again. Run it by hand
+(Actions > Promote to production > Run workflow) with an older commit to roll back. Lens servers
+that follow `stable` update themselves and roll back an unhealthy image (chatbot-frontend's `deploy/`).
 
 ## Optional LLM analyzer
 
